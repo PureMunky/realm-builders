@@ -1,0 +1,217 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/Scenes/Game/GameBoard.cs" id="1"]
+[ext_resource type="PackedScene" path="res://src/Scenes/Game/HandPanel.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://src/Scenes/Game/ScoreBoard.tscn" id="3"]
+
+[sub_resource type="StyleBoxFlat" id="event_bg"]
+bg_color = Color(0.12, 0.1, 0.15, 0.95)
+
+[node name="GameBoard" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.15, 0.12, 0.18, 1)
+
+[node name="BoardViewport" type="SubViewportContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 52.0
+offset_bottom = -204.0
+mouse_filter = 2
+stretch = true
+
+[node name="SubViewport" type="SubViewport" parent="BoardViewport"]
+handle_input_locally = false
+size = Vector2i(720, 1104)
+render_target_update_mode = 4
+
+[node name="Camera2D" type="Camera2D" parent="BoardViewport/SubViewport"]
+unique_name_in_owner = true
+zoom = Vector2(1, 1)
+
+[node name="TileContainer" type="Node2D" parent="BoardViewport/SubViewport"]
+unique_name_in_owner = true
+
+[node name="PlacementContainer" type="Node2D" parent="BoardViewport/SubViewport"]
+unique_name_in_owner = true
+
+[node name="PopupLayer" type="Node2D" parent="BoardViewport/SubViewport"]
+unique_name_in_owner = true
+
+[node name="ScoreBoard" parent="." instance=ExtResource("3")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 52.0
+
+[node name="WeatherDisplay" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 0
+offset_left = 4.0
+offset_top = 56.0
+offset_right = 280.0
+offset_bottom = 100.0
+mouse_filter = 2
+theme_override_styles/panel = null
+
+[node name="WeatherLabel" type="Label" parent="WeatherDisplay"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.85, 0.85, 0.75, 0.9)
+text = ""
+
+[node name="TileHint" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -350.0
+offset_top = -230.0
+offset_right = 350.0
+offset_bottom = -206.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.85, 0.85, 0.75, 1)
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+text = ""
+
+[node name="HandPanel" parent="." instance=ExtResource("2")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -204.0
+
+[node name="TutorialOverlay" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -300.0
+offset_top = -120.0
+offset_right = 300.0
+offset_bottom = 120.0
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 20
+
+[node name="VBox" type="VBoxContainer" parent="TutorialOverlay"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TutorialLabel" type="Label" parent="TutorialOverlay/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+autowrap_mode = 2
+text = ""
+
+[node name="TutorialDismiss" type="Label" parent="TutorialOverlay/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.7, 0.7, 0.6, 0.7)
+horizontal_alignment = 1
+text = "Tap anywhere to continue"
+
+[node name="EventOverlay" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("event_bg")
+theme_override_constants/margin_top = 40
+theme_override_constants/margin_left = 40
+theme_override_constants/margin_right = 40
+theme_override_constants/margin_bottom = 40
+
+[node name="EventVBox" type="VBoxContainer" parent="EventOverlay"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 20
+
+[node name="EventTitle" type="Label" parent="EventOverlay/EventVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+theme_override_colors/font_color = Color(1, 0.84, 0.31, 1)
+horizontal_alignment = 1
+text = ""
+
+[node name="EventDesc" type="Label" parent="EventOverlay/EventVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+autowrap_mode = 2
+text = ""
+
+[node name="EventScores" type="Label" parent="EventOverlay/EventVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.7, 1, 0.7, 1)
+horizontal_alignment = 1
+autowrap_mode = 2
+text = ""
+
+[node name="EventDismiss" type="Label" parent="EventOverlay/EventVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.7, 0.7, 0.6, 0.7)
+horizontal_alignment = 1
+text = "Show this to everyone, then tap to continue"
+
+[node name="EventTouchArea" type="Button" parent="EventOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+
+[node name="MenuBtn" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -60.0
+offset_top = 4.0
+offset_right = -4.0
+offset_bottom = 48.0
+text = "="
+
+[connection signal="TileSelected" from="HandPanel" to="." method="OnHandTileSelected"]
+[connection signal="pressed" from="EventOverlay/EventTouchArea" to="." method="OnEventTapDismiss"]
+[connection signal="pressed" from="MenuBtn" to="." method="OnMenuPressed"]

@@ -1,0 +1,23 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/Scenes/Game/HandPanel.cs" id="1"]
+
+[node name="HandPanel" type="PanelContainer"]
+custom_minimum_size = Vector2(0, 200)
+layout_mode = 2
+theme_override_constants/margin_top = 28
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 12
+script = ExtResource("1")
+
+[node name="HBox" type="HBoxContainer" parent="."]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 16
+
+[node name="PlayerLabel" type="Label" parent="."]
+layout_mode = 2
+offset_left = 8.0
+offset_top = 4.0
+theme_override_font_sizes/font_size = 20
