@@ -65,10 +65,15 @@ jobs:
 
       - name: Install Godot export templates
         run: |
-          mkdir -p ~/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_RELEASE}
+          mkdir -p ~/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_RELEASE}.mono
           wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-${GODOT_RELEASE}/Godot_v${GODOT_VERSION}-${GODOT_RELEASE}_mono_export_templates.tpz" -O /tmp/templates.tpz
           unzip /tmp/templates.tpz -d /tmp/templates
-          cp /tmp/templates/templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_RELEASE}/
+          cp /tmp/templates/templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_RELEASE}.mono/
+
+      - name: Install Android build template
+        run: |
+          mkdir -p android/build
+          unzip ~/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_RELEASE}.mono/android_source.zip -d android/build
 
       - name: Configure Godot editor settings
         run: |
@@ -77,7 +82,7 @@ jobs:
             -storepass android -alias androiddebugkey -keypass android \
             -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
-          cat > ~/.config/godot/editor_settings-4.tres << SETTINGS
+          cat > ~/.config/godot/editor_settings-4.tres <<SETTINGS
           [gd_resource type="EditorSettings" format=3]
 
           [resource]
@@ -88,6 +93,7 @@ jobs:
           export/android/debug_keystore_pass = "android"
           dotnet/editor/show_info_on_start = false
           SETTINGS
+          sed -i 's|keystore/debug=.*|keystore/debug="'"$HOME"'/.android/debug.keystore"|' export_presets.cfg
 
       - name: Create local NuGet source
         run: mkdir -p /tmp/nuget-packages

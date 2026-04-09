@@ -75,10 +75,15 @@ jobs:
 
       - name: Install Godot export templates
         run: |
-          mkdir -p ~/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_RELEASE}
+          mkdir -p ~/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_RELEASE}.mono
           wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-${GODOT_RELEASE}/Godot_v${GODOT_VERSION}-${GODOT_RELEASE}_mono_export_templates.tpz" -O /tmp/templates.tpz
           unzip /tmp/templates.tpz -d /tmp/templates
-          cp /tmp/templates/templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_RELEASE}/
+          cp /tmp/templates/templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_RELEASE}.mono/
+
+      - name: Install Android build template
+        run: |
+          mkdir -p android/build
+          unzip ~/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_RELEASE}.mono/android_source.zip -d android/build
 
       - name: Configure Godot editor settings
         run: |
