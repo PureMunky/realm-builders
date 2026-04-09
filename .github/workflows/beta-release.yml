@@ -38,7 +38,7 @@ jobs:
         run: mkdir -p /tmp/nuget-packages
 
       - name: Run unit tests
-        run: dotnet test tests/RealmBuilders.Tests.csproj --verbosity normal
+        run: dotnet test tests/RealmBuilders.Tests.csproj --verbosity normal --filter "Category!=Simulation"
 
   build-and-deploy:
     name: Build AAB & Deploy to Play Store

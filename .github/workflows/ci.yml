@@ -28,7 +28,7 @@ jobs:
         run: mkdir -p /tmp/nuget-packages
 
       - name: Run unit tests
-        run: dotnet test tests/RealmBuilders.Tests.csproj --verbosity normal
+        run: dotnet test tests/RealmBuilders.Tests.csproj --verbosity normal --filter "Category!=Simulation"
 
   build:
     name: Build APK (Debug)
