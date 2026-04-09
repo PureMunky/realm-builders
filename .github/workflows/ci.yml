@@ -24,6 +24,9 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
+      - name: Create local NuGet source
+        run: mkdir -p /tmp/nuget-packages
+
       - name: Run unit tests
         run: dotnet test tests/RealmBuilders.Tests.csproj --verbosity normal
 
@@ -85,6 +88,9 @@ jobs:
           export/android/debug_keystore_pass = "android"
           dotnet/editor/show_info_on_start = false
           SETTINGS
+
+      - name: Create local NuGet source
+        run: mkdir -p /tmp/nuget-packages
 
       - name: Build C# solution
         run: godot --headless --build-solutions --quit 2>&1 || true
