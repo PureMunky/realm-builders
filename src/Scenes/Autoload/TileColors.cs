@@ -30,6 +30,7 @@ public static class TileColors
         new Color(0.90f, 0.30f, 0.35f),  // Red-ish
         new Color(0.30f, 0.60f, 0.90f),  // Blue-ish
         new Color(0.95f, 0.75f, 0.20f),  // Gold
+        new Color(0.40f, 0.80f, 0.45f),  // Green
     };
 
     public static Color GetTileColor(TileType type) => type switch

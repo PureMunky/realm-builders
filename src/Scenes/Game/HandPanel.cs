@@ -63,6 +63,13 @@ public partial class HandPanel : PanelContainer
 
     private void SelectTile(int index)
     {
+        if (index == _selectedIndex)
+        {
+            ClearSelection();
+            EmitSignal(SignalName.TileSelected, -1);
+            return;
+        }
+
         // Deselect previous
         if (_selectedIndex >= 0 && _selectedIndex < _tileDisplays.Count)
             _tileDisplays[_selectedIndex].SetHighlight(false);

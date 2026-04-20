@@ -21,6 +21,7 @@ public partial class GameBoard : Control
     private Label _tileHint = null!;
     private Label _weatherLabel = null!;
     private PackedScene _tileDisplayScene = null!;
+    private Button _confirmBtn = null!;
 
     // Event overlay
     private PanelContainer _eventOverlay = null!;
@@ -65,6 +66,8 @@ public partial class GameBoard : Control
         _eventTitle = GetNode<Label>("%EventTitle");
         _eventDesc = GetNode<Label>("%EventDesc");
         _eventScores = GetNode<Label>("%EventScores");
+
+        _confirmBtn = GetNode<Button>("%ConfirmBtn");
 
         var game = GameManager.Instance.CurrentGame;
         if (game == null)
@@ -179,10 +182,21 @@ public partial class GameBoard : Control
                 RenderBoard();
             }
 
-            // Now end the turn
+            // Show confirm button instead of ending turn immediately
             if (_exiting || !IsInsideTree()) return;
-            GameManager.Instance.EndTurn();
+            ShowConfirmButton();
         }
+    }
+
+    private void ShowConfirmButton()
+    {
+        _confirmBtn.Visible = true;
+    }
+
+    private void OnConfirmTurn()
+    {
+        _confirmBtn.Visible = false;
+        GameManager.Instance.EndTurn();
     }
 
     private void PlayEventSound()
@@ -609,7 +623,7 @@ public partial class GameBoard : Control
                 RenderBoard();
             }
 
-            GameManager.Instance.EndTurn();
+            ShowConfirmButton();
         };
     }
 

@@ -200,6 +200,22 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 flat = true
 
+[node name="ConfirmBtn" type="Button" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -120.0
+offset_top = -260.0
+offset_right = 120.0
+offset_bottom = -216.0
+theme_override_font_sizes/font_size = 20
+text = "Confirm Turn"
+
 [node name="MenuBtn" type="Button" parent="."]
 unique_name_in_owner = true
 layout_mode = 1
@@ -214,4 +230,5 @@ text = "="
 
 [connection signal="TileSelected" from="HandPanel" to="." method="OnHandTileSelected"]
 [connection signal="pressed" from="EventOverlay/EventTouchArea" to="." method="OnEventTapDismiss"]
+[connection signal="pressed" from="ConfirmBtn" to="." method="OnConfirmTurn"]
 [connection signal="pressed" from="MenuBtn" to="." method="OnMenuPressed"]

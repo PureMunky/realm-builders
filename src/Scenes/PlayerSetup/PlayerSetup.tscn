@@ -74,6 +74,13 @@ custom_minimum_size = Vector2(90, 52)
 toggle_mode = true
 text = "3"
 
+[node name="FourPlayers" type="Button" parent="ScrollContainer/VBox/PlayerCountBox"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(90, 52)
+toggle_mode = true
+text = "4"
+
 [node name="Spacer2" type="Control" parent="ScrollContainer/VBox"]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 8)
@@ -179,6 +186,7 @@ text = "Cancel"
 [connection signal="pressed" from="ScrollContainer/VBox/PlayerCountBox/OnePlayer" to="." method="OnPlayerCountChanged" binds= [1]]
 [connection signal="pressed" from="ScrollContainer/VBox/PlayerCountBox/TwoPlayers" to="." method="OnPlayerCountChanged" binds= [2]]
 [connection signal="pressed" from="ScrollContainer/VBox/PlayerCountBox/ThreePlayers" to="." method="OnPlayerCountChanged" binds= [3]]
+[connection signal="pressed" from="ScrollContainer/VBox/PlayerCountBox/FourPlayers" to="." method="OnPlayerCountChanged" binds= [4]]
 [connection signal="pressed" from="ScrollContainer/VBox/StartBtn" to="." method="OnStartPressed"]
 [connection signal="pressed" from="ScrollContainer/VBox/BackBtn" to="." method="OnBackPressed"]
 [connection signal="pressed" from="NewProfileOverlay/VBox/BtnBox/ConfirmBtn" to="." method="OnCreateProfileConfirm"]
