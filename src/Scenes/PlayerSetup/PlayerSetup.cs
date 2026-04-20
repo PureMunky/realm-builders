@@ -10,13 +10,14 @@ public partial class PlayerSetup : Control
     private Button _onePlayerBtn = null!;
     private Button _twoPlayersBtn = null!;
     private Button _threePlayersBtn = null!;
+    private Button _fourPlayersBtn = null!;
     private VBoxContainer _slotsBox = null!;
     private Button _startBtn = null!;
 
     // Selected profiles per slot (null = not selected)
-    private readonly PlayerProfile?[] _selectedProfiles = new PlayerProfile?[3];
-    private readonly Button[] _slotButtons = new Button[3];
-    private readonly Label[] _slotInfoLabels = new Label[3];
+    private readonly PlayerProfile?[] _selectedProfiles = new PlayerProfile?[4];
+    private readonly Button[] _slotButtons = new Button[4];
+    private readonly Label[] _slotInfoLabels = new Label[4];
 
     // Profile picker overlay
     private PanelContainer _pickerOverlay = null!;
@@ -32,6 +33,7 @@ public partial class PlayerSetup : Control
         _onePlayerBtn = GetNode<Button>("%OnePlayer");
         _twoPlayersBtn = GetNode<Button>("%TwoPlayers");
         _threePlayersBtn = GetNode<Button>("%ThreePlayers");
+        _fourPlayersBtn = GetNode<Button>("%FourPlayers");
         _slotsBox = GetNode<VBoxContainer>("%SlotsBox");
         _startBtn = GetNode<Button>("%StartBtn");
         _pickerOverlay = GetNode<PanelContainer>("%PickerOverlay");
@@ -51,10 +53,9 @@ public partial class PlayerSetup : Control
         foreach (var child in _slotsBox.GetChildren())
             child.QueueFree();
 
-        string[] labels = { "Player 1", "Player 2", "Player 3" };
         var colors = TileColors.PlayerColors;
 
-        for (int i = 0; i < 3; i++)
+        for (int i = 0; i < 4; i++)
         {
             var hbox = new HBoxContainer();
             hbox.SetAnchorsPreset(LayoutPreset.TopWide);
@@ -88,7 +89,7 @@ public partial class PlayerSetup : Control
 
     private void UpdateUI()
     {
-        for (int i = 0; i < 3; i++)
+        for (int i = 0; i < 4; i++)
         {
             bool visible = i < _playerCount;
             _slotButtons[i].GetParent<HBoxContainer>().Visible = visible;
@@ -206,6 +207,7 @@ public partial class PlayerSetup : Control
         _onePlayerBtn.ButtonPressed = count == 1;
         _twoPlayersBtn.ButtonPressed = count == 2;
         _threePlayersBtn.ButtonPressed = count == 3;
+        _fourPlayersBtn.ButtonPressed = count == 4;
         UpdateUI();
     }
 
