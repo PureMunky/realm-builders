@@ -9,16 +9,18 @@ public static class CollaborationBonus
     /// Award them ceil(points / 2).
     /// Returns a dictionary of playerIndex -> bonus points.
     /// </summary>
-    public static Dictionary<int, int> Calculate(Board board, GridPosition position, int placingPlayerIndex)
+    public static Dictionary<int, int> Calculate(Board board, GridPosition position, int placingPlayerIndex,
+        WeatherType weather = WeatherType.ClearSkies, EventState? eventState = null)
     {
         var tile = board.GetTile(position);
         if (tile == null) return new();
 
-        int points = ScoringEngine.ScoreTile(board, position);
+        // Use the same weather as the placement so the bonus is half of what the placer actually scored
+        int points = ScoringEngine.ScoreTile(board, position, weather, eventState);
         if (points == 0) return new();
 
         // Find other players' tiles that contributed to the score
-        var contributingPlayers = GetContributingPlayers(board, position, placingPlayerIndex);
+        var contributingPlayers = GetContributingPlayers(board, position, placingPlayerIndex, weather);
 
         int bonus = (int)Math.Ceiling(points / 2.0);
         var bonuses = new Dictionary<int, int>();
@@ -30,7 +32,8 @@ public static class CollaborationBonus
         return bonuses;
     }
 
-    private static HashSet<int> GetContributingPlayers(Board board, GridPosition position, int placingPlayerIndex)
+    private static HashSet<int> GetContributingPlayers(Board board, GridPosition position, int placingPlayerIndex,
+        WeatherType weather)
     {
         var tile = board.GetTile(position)!;
         var contributors = new HashSet<int>();
@@ -76,14 +79,15 @@ public static class CollaborationBonus
                 int? bestOwner = null;
                 foreach (var neighbor in board.GetNeighbors(position))
                 {
-                    int score = ScoringEngine.ScoreTile(board, neighbor.Position);
+                    if (neighbor.Type == TileType.Ruins) continue;
+                    int score = ScoringEngine.ScoreTile(board, neighbor.Position, weather);
                     if (score > maxScore)
                     {
                         maxScore = score;
                         bestOwner = neighbor.OwnerIndex;
                     }
                 }
-                if (bestOwner.HasValue && bestOwner.Value != placingPlayerIndex)
+                if (bestOwner.HasValue && bestOwner.Value >= 0 && bestOwner.Value != placingPlayerIndex)
                     contributors.Add(bestOwner.Value);
                 break;
 
@@ -128,6 +132,8 @@ public static class CollaborationBonus
                 break;
         }
 
+        // Ruins have no owner (-1) and can't receive a bonus
+        contributors.Remove(-1);
         return contributors;
     }
 }

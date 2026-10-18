@@ -80,6 +80,35 @@ This is the key mechanic that makes the game feel cooperative despite being comp
 
 ---
 
+## Making the Game Legible & Social
+
+Players should always know *why* they scored and *what just happened*, and the table should feel like a shared story rather than four people taking turns alone.
+
+### Before you place: score preview
+- Selecting a hand tile labels every open spot with the points it would earn you right now (current weather included).
+- Spots that would also pay a teammate show `+N team`; spots that would trigger a realm event show `EVENT!`.
+- The best spot(s) are highlighted gold.
+- Tapping a spot shows a ghost tile and a plain-language breakdown; tapping the same spot again places it. Dragging to pan never places a tile.
+- With nothing selected, tapping any placed tile explains who built it and what it's worth.
+- Previews use `GameState.PreviewPlacement`, which runs the real scoring/collaboration/event rules and then undoes the placement, so the preview always matches the result (covered by tests).
+
+### After you place
+- Score popups name who got what (`+3`, `+2 Bob`), and the scoreboard flashes changed scores, underlines whose turn it is, and marks the leader with a star.
+- The tile just placed keeps a pulsing outline in the placer's color so the next player can see what changed.
+- The hand dims after placing; the "Done - Pass to {name}" button ends the turn.
+
+### Pass-the-phone screen
+- Recap of the previous turn (breakdown, weather effects, teamwork, events).
+- "While you waited, you gained +N" lists every teamwork bonus and event payout from other players since your last turn.
+- Your standing: in the lead, tied, or how far behind the leader.
+- "Final round!" warning once the draw pile is empty, plus a weather forecast with the turns until it changes.
+
+### End of game
+- Headline names the winner (or a tie), and the shared teamwork total is celebrated.
+- Awards so more than the winner gets recognized (ties share): **Big Moment** (best single turn), **Most Generous** (most teamwork points given), **Best Neighbor** (most received), **Event Master** (most event points). Teamwork awards appear only in multiplayer.
+
+---
+
 ## Progression System: "The Chronicle"
 
 ### Stars

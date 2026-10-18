@@ -18,6 +18,8 @@ public partial class TurnTransition : Control
     private Label _eventLabel = null!;
     private Label _bonusLabel = null!;
     private Label _weatherLabel = null!;
+    private Label _standingLabel = null!;
+    private Label _finalRoundLabel = null!;
     private Control _weatherOverlay = null!;
 
     public override void _Ready()
@@ -35,6 +37,8 @@ public partial class TurnTransition : Control
         _bonusLabel = GetNode<Label>("%BonusLabel");
         _weatherLabel = GetNode<Label>("%WeatherLabel");
         _weatherOverlay = GetNode<Control>("%WeatherOverlay");
+        _standingLabel = GetNode<Label>("%StandingLabel");
+        _finalRoundLabel = GetNode<Label>("%FinalRoundLabel");
 
         var game = GameManager.Instance.CurrentGame;
         if (game == null)
@@ -50,16 +54,15 @@ public partial class TurnTransition : Control
 
         // --- Previous player's recap ---
         var lastResult = GameManager.Instance.LastPlacementResult;
-        var lastPlacer = GameManager.Instance.LastPlacerName;
-        var lastTileType = GameManager.Instance.LastPlacedTileType;
 
-        if (lastResult != null && lastPlacer != null && lastTileType.HasValue)
+        if (lastResult != null && lastResult.PlacerIndex < game.Players.Count)
         {
+            var lastPlacer = game.Players[lastResult.PlacerIndex].Name;
             _recapTitle.Text = $"{lastPlacer}'s Turn Recap";
 
             // Tile placed with colored name
-            var tileColor = TileColors.GetTileColor(lastTileType.Value);
-            _tilePlacedLabel.Text = $"Placed: {TileColors.GetTileName(lastTileType.Value)}";
+            var tileColor = TileColors.GetTileColor(lastResult.PlacedType);
+            _tilePlacedLabel.Text = $"Placed: {TileColors.GetTileName(lastResult.PlacedType)}";
             _tilePlacedLabel.AddThemeColorOverride("font_color", tileColor);
 
             // Score breakdown - base scoring lines
@@ -103,7 +106,7 @@ public partial class TurnTransition : Control
                         collabLines.Add($"  +{bonus} to {game.Players[playerIndex].Name}");
                 }
                 _collabLabel.Text = collabLines.Count > 0
-                    ? $"Collaboration:\n{string.Join("\n", collabLines)}"
+                    ? $"Teamwork bonus (built on their tiles):\n{string.Join("\n", collabLines)}"
                     : "";
             }
             else
@@ -141,39 +144,65 @@ public partial class TurnTransition : Control
 
         _scoreLabel.Text = $"{player.Name} has {player.Score} points";
 
-        // Show collaboration bonuses this player gained from others' turns
-        if (lastResult != null)
+        // Points other players gave this player since their last turn
+        _bonusLabel.Text = DescribeGains(game, player);
+        _standingLabel.Text = DescribeStanding(game, player);
+
+        if (game.IsFinalRound)
         {
-            int bonusGained = 0;
-            if (lastResult.CollaborationBonuses.TryGetValue(player.Index, out var b))
-                bonusGained += b;
-
-            // Also check event score changes
-            foreach (var evt in lastResult.TriggeredEvents)
-            {
-                if (evt.ScoreChanges.TryGetValue(player.Index, out var eventBonus))
-                    bonusGained += eventBonus;
-            }
-
-            if (bonusGained > 0)
-                _bonusLabel.Text = $"You gained +{bonusGained} from the last turn!";
-            else
-                _bonusLabel.Text = "";
+            _finalRoundLabel.Text = $"Final round! Only {game.TilesRemaining} tiles left to play.";
+            _finalRoundLabel.Visible = true;
         }
         else
         {
-            _bonusLabel.Text = "";
+            _finalRoundLabel.Visible = false;
         }
 
-        // --- Weather forecast (no effect description - shown in recap instead) ---
+        // --- Weather forecast ---
         var currentWeather = GameEventInfo.GetWeatherName(game.Weather.CurrentWeather);
         var nextWeather = GameEventInfo.GetWeatherName(game.Weather.NextWeather);
-        _weatherLabel.Text = $"Weather: {currentWeather}  |  Next: {nextWeather}";
+        int turnsLeft = game.Weather.TurnsUntilChange(game.TurnNumber);
+        string when = turnsLeft == 1 ? "after this turn" : $"in {turnsLeft} turns";
+        _weatherLabel.Text = $"Weather: {currentWeather} - {GameEventInfo.GetWeatherEffect(game.Weather.CurrentWeather)}\nNext: {nextWeather} {when}";
 
         _tapPrompt.Modulate = new Color(1, 1, 1, 0.6f);
 
         // --- Weather visual overlay ---
         BuildWeatherOverlay(game.Weather.CurrentWeather);
+    }
+
+    private static string DescribeGains(GameState game, Player player)
+    {
+        if (player.GainsSinceLastTurn.Count == 0) return "";
+
+        int total = player.GainsSinceLastTurn.Sum(g => g.Points);
+        var lines = player.GainsSinceLastTurn
+            .GroupBy(g => (g.FromPlayerIndex, g.Reason))
+            .Select(g =>
+            {
+                var from = game.Players[g.Key.FromPlayerIndex].Name;
+                int pts = g.Sum(x => x.Points);
+                // Teamwork comes from another player's build; events just happened on their turn
+                return g.Key.Reason == "Teamwork"
+                    ? $"  +{pts} teamwork from {from}"
+                    : $"  +{pts} {g.Key.Reason} (on {from}'s turn)";
+            });
+        return $"While you waited, you gained +{total}!\n{string.Join("\n", lines)}";
+    }
+
+    private static string DescribeStanding(GameState game, Player player)
+    {
+        if (game.Players.Count < 2) return "";
+
+        var leader = game.Players.OrderByDescending(p => p.Score).First();
+        int best = leader.Score;
+        int bestOther = game.Players.Where(p => p != player).Max(p => p.Score);
+
+        if (player.Score > bestOther)
+            return $"You're in the lead by {player.Score - bestOther}!";
+        if (player.Score == best)
+            return best == 0 ? "Everyone is tied - let's build!" : "You're tied for the lead!";
+        return $"{best - player.Score} behind {leader.Name} - you can catch up!";
     }
 
     private void BuildWeatherOverlay(WeatherType weather)

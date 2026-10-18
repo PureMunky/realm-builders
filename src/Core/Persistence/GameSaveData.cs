@@ -7,8 +7,8 @@ namespace RealmBuilders.Core.Persistence;
 /// </summary>
 public class GameSaveData
 {
-    /// <summary>Save format version. 1 = square grid, 2 = hex grid, 3 = weather/events.</summary>
-    public int Version { get; set; } = 3;
+    /// <summary>Save format version. 1 = square grid, 2 = hex grid, 3 = weather/events, 4 = player stats.</summary>
+    public int Version { get; set; } = 4;
     public List<TileSaveData> BoardTiles { get; set; } = new();
     public List<PlayerSaveData> Players { get; set; } = new();
     public int CurrentPlayerIndex { get; set; }
@@ -26,6 +26,10 @@ public class GameSaveData
     public List<int[]> PermanentHermitPeaks { get; set; } = new();
     public List<int[]> FogImmuneWatchtowers { get; set; } = new();
     public Dictionary<string, List<int[]>> FiredEventPositions { get; set; } = new();
+
+    // Last placement (v4+)
+    public int[]? LastPlacedPosition { get; set; }
+    public int LastPlacerIndex { get; set; } = -1;
 }
 
 public class TileSaveData
@@ -43,6 +47,14 @@ public class PlayerSaveData
     public int Index { get; set; }
     public int Score { get; set; }
     public List<TileHandData> Hand { get; set; } = new();
+
+    // Stats (v4+; default to 0 for older saves)
+    public int PointsGiven { get; set; }
+    public int PointsReceived { get; set; }
+    public int EventPoints { get; set; }
+    public int BestTurnPoints { get; set; }
+    public TileType? BestTurnTile { get; set; }
+    public int TilesPlaced { get; set; }
 }
 
 public class TileHandData

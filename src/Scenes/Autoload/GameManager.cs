@@ -16,10 +16,6 @@ public partial class GameManager : Node
 
     /// <summary>Last placement result for turn transition display.</summary>
     public PlacementResult? LastPlacementResult { get; set; }
-    /// <summary>Name of the player who made the last placement.</summary>
-    public string? LastPlacerName { get; set; }
-    /// <summary>Type of tile that was last placed.</summary>
-    public Core.Models.TileType? LastPlacedTileType { get; set; }
 
     private const string SavePath = "user://game_save.json";
     private const string ProfilesPath = "user://profiles.json";
@@ -50,6 +46,7 @@ public partial class GameManager : Node
         }
 
         CurrentGame = GameState.NewGame(playerNames, unlockedTileIds: unlockedIds.Count > 0 ? unlockedIds : null);
+        LastPlacementResult = null;
         AutoSave();
         GetTree().ChangeSceneToFile("res://src/Scenes/TurnTransition/TurnTransition.tscn");
     }
@@ -106,6 +103,7 @@ public partial class GameManager : Node
         try
         {
             CurrentGame = GameSaveManager.Deserialize(json);
+            LastPlacementResult = null;
             GoToGameBoard();
         }
         catch

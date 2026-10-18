@@ -48,6 +48,10 @@ public class WeatherState
         return true;
     }
 
+    /// <summary>Turns left before the weather changes, counted from the given turn.</summary>
+    public int TurnsUntilChange(int currentTurn) =>
+        Math.Max(1, TurnAtLastChange + TurnsPerWeatherCycle - currentTurn);
+
     public bool ShouldFlood => CurrentWeather == WeatherType.Rain && ConsecutiveRainCount >= 2;
 
     public static WeatherType PickRandom(Random random)

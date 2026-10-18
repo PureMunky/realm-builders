@@ -22,6 +22,7 @@ public static class TileColors
     public static readonly Color Ruins = new(0.25f, 0.22f, 0.20f);      // Dark gray
 
     public static readonly Color ValidPlacement = new(0.4f, 0.9f, 0.5f, 0.6f);
+    public static readonly Color BestPlacement = new(1f, 0.82f, 0.25f, 0.8f);
     public static readonly Color SelectedHighlight = new(1f, 0.95f, 0.4f, 0.8f);
     public static readonly Color BoardBackground = new(0.15f, 0.12f, 0.18f);
 

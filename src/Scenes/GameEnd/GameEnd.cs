@@ -5,13 +5,21 @@ namespace RealmBuilders.Scenes;
 
 public partial class GameEnd : Control
 {
+    private Label _title = null!;
     private VBoxContainer _rankingsBox = null!;
+    private Label _teamworkLabel = null!;
+    private Label _awardsTitle = null!;
+    private VBoxContainer _awardsBox = null!;
     private Label _unlocksTitle = null!;
     private VBoxContainer _unlocksBox = null!;
 
     public override void _Ready()
     {
+        _title = GetNode<Label>("%Title");
         _rankingsBox = GetNode<VBoxContainer>("%RankingsBox");
+        _teamworkLabel = GetNode<Label>("%TeamworkLabel");
+        _awardsTitle = GetNode<Label>("%AwardsTitle");
+        _awardsBox = GetNode<VBoxContainer>("%AwardsBox");
         _unlocksTitle = GetNode<Label>("%UnlocksTitle");
         _unlocksBox = GetNode<VBoxContainer>("%UnlocksBox");
 
@@ -38,6 +46,7 @@ public partial class GameEnd : Control
 
         // Display rankings sorted by score
         var ranked = game.Players.OrderByDescending(p => p.Score).ToList();
+        _title.Text = TitleFor(ranked);
         int displayRank = 1;
         for (int i = 0; i < ranked.Count; i++)
         {
@@ -55,8 +64,16 @@ public partial class GameEnd : Control
             label.Text = $"#{displayRank}  {player.Name} \u2014 {player.Score} pts  {starText}";
             label.HorizontalAlignment = HorizontalAlignment.Center;
             label.AddThemeColorOverride("font_color", color);
+            label.AddThemeFontSizeOverride("font_size", displayRank == 1 ? 24 : 18);
             _rankingsBox.AddChild(label);
         }
+
+        if (game.Players.Count > 1 && game.TotalTeamworkPoints > 0)
+            _teamworkLabel.Text = $"Together you shared {game.TotalTeamworkPoints} teamwork points!";
+        else
+            _teamworkLabel.Visible = false;
+
+        ShowAwards(game);
 
         // Check for new unlocks across all players
         var allNewUnlocks = new List<UnlockableTile>();
@@ -93,6 +110,42 @@ public partial class GameEnd : Control
                 descLabel.AddThemeFontSizeOverride("font_size", 12);
                 _unlocksBox.AddChild(descLabel);
             }
+        }
+    }
+
+    private static string TitleFor(List<Core.Models.Player> ranked)
+    {
+        if (ranked.Count == 1)
+            return $"Final score: {ranked[0].Score}!";
+        if (ranked[0].Score == ranked[1].Score)
+            return "It's a tie!";
+        return $"{ranked[0].Name} wins!";
+    }
+
+    private void ShowAwards(Core.Models.GameState game)
+    {
+        var awards = GameAwards.Calculate(game.Players);
+        _awardsTitle.Visible = awards.Count > 0;
+
+        foreach (var award in awards)
+        {
+            var names = string.Join(" & ", award.PlayerIndices.Select(i => game.Players[i].Name));
+            var color = award.PlayerIndices.Count == 1 && award.PlayerIndices[0] < TileColors.PlayerColors.Length
+                ? TileColors.PlayerColors[award.PlayerIndices[0]]
+                : Colors.White;
+
+            var nameLabel = new Label();
+            nameLabel.Text = $"{award.Title}: {names}";
+            nameLabel.HorizontalAlignment = HorizontalAlignment.Center;
+            nameLabel.AddThemeColorOverride("font_color", color);
+            _awardsBox.AddChild(nameLabel);
+
+            var descLabel = new Label();
+            descLabel.Text = award.Description;
+            descLabel.HorizontalAlignment = HorizontalAlignment.Center;
+            descLabel.Modulate = new Color(1, 1, 1, 0.6f);
+            descLabel.AddThemeFontSizeOverride("font_size", 13);
+            _awardsBox.AddChild(descLabel);
         }
     }
 

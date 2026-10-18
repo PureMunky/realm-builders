@@ -13,6 +13,7 @@ public partial class HandPanel : PanelContainer
     private PackedScene _tileDisplayScene = null!;
 
     private int _selectedIndex = -1;
+    private bool _locked;
     private readonly System.Collections.Generic.List<TileDisplay> _tileDisplays = new();
 
     public int SelectedIndex => _selectedIndex;
@@ -33,8 +34,9 @@ public partial class HandPanel : PanelContainer
         _tileDisplays.Clear();
         _selectedIndex = -1;
         SelectedTile = null;
+        SetLocked(false);
 
-        _playerLabel.Text = player.Name;
+        _playerLabel.Text = $"{player.Name}'s tiles";
 
         int colorIndex = player.Index < TileColors.PlayerColors.Length ? player.Index : 0;
         _playerLabel.AddThemeColorOverride("font_color", TileColors.PlayerColors[colorIndex]);
@@ -55,10 +57,18 @@ public partial class HandPanel : PanelContainer
 
     private void OnTileInput(InputEvent inputEvent, int index)
     {
+        if (_locked) return;
         if (inputEvent is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
         {
             SelectTile(index);
         }
+    }
+
+    /// <summary>Dims the hand and ignores taps (used after a tile has been placed this turn).</summary>
+    public void SetLocked(bool locked)
+    {
+        _locked = locked;
+        _hbox.Modulate = locked ? new Color(1, 1, 1, 0.35f) : Colors.White;
     }
 
     private void SelectTile(int index)

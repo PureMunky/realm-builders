@@ -29,6 +29,9 @@ public class Board
         _tiles[position] = tile;
     }
 
+    /// <summary>Removes a tile. Used to undo temporary placements when previewing a move.</summary>
+    public bool RemoveTile(GridPosition position) => _tiles.Remove(position);
+
     public Tile? GetTile(GridPosition position)
     {
         return _tiles.TryGetValue(position, out var tile) ? tile : null;

@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://src/Scenes/Game/GameBoard.cs" id="1"]
 [ext_resource type="PackedScene" path="res://src/Scenes/Game/HandPanel.tscn" id="2"]
@@ -6,6 +6,33 @@
 
 [sub_resource type="StyleBoxFlat" id="event_bg"]
 bg_color = Color(0.12, 0.1, 0.15, 0.95)
+
+[sub_resource type="StyleBoxFlat" id="tutorial_bg"]
+bg_color = Color(0.12, 0.1, 0.15, 0.97)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.84, 0.31, 0.8)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+content_margin_left = 24.0
+content_margin_top = 20.0
+content_margin_right = 24.0
+content_margin_bottom = 20.0
+
+[sub_resource type="StyleBoxFlat" id="hint_bg"]
+bg_color = Color(0.08, 0.06, 0.1, 0.8)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
 
 [node name="GameBoard" type="Control"]
 layout_mode = 3
@@ -66,7 +93,7 @@ layout_mode = 1
 anchors_preset = 0
 offset_left = 4.0
 offset_top = 56.0
-offset_right = 280.0
+offset_right = 520.0
 offset_bottom = 100.0
 mouse_filter = 2
 theme_override_styles/panel = null
@@ -76,6 +103,22 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.85, 0.85, 0.75, 0.9)
+autowrap_mode = 2
+text = ""
+
+[node name="TurnInfoLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -200.0
+offset_top = 56.0
+offset_right = -8.0
+offset_bottom = 100.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 2
 text = ""
 
 [node name="TileHint" type="Label" parent="."]
@@ -87,13 +130,17 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -350.0
-offset_top = -230.0
+offset_top = -300.0
 offset_right = 350.0
-offset_bottom = -206.0
+offset_bottom = -208.0
+grow_vertical = 0
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.85, 0.85, 0.75, 1)
+theme_override_colors/font_color = Color(0.92, 0.92, 0.82, 1)
 theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("hint_bg")
 horizontal_alignment = 1
+vertical_alignment = 2
+autowrap_mode = 2
 text = ""
 
 [node name="HandPanel" parent="." instance=ExtResource("2")]
@@ -114,10 +161,12 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -300.0
-offset_top = -120.0
-offset_right = 300.0
-offset_bottom = 120.0
+offset_left = -310.0
+offset_top = -170.0
+offset_right = 310.0
+offset_bottom = 170.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("tutorial_bg")
 theme_override_constants/margin_top = 20
 theme_override_constants/margin_left = 20
 theme_override_constants/margin_right = 20
@@ -125,6 +174,8 @@ theme_override_constants/margin_bottom = 20
 
 [node name="VBox" type="VBoxContainer" parent="TutorialOverlay"]
 layout_mode = 2
+mouse_filter = 2
+alignment = 1
 theme_override_constants/separation = 12
 
 [node name="TutorialLabel" type="Label" parent="TutorialOverlay/VBox"]
@@ -209,12 +260,12 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -120.0
-offset_top = -260.0
-offset_right = 120.0
-offset_bottom = -216.0
-theme_override_font_sizes/font_size = 20
-text = "Confirm Turn"
+offset_left = -220.0
+offset_top = -372.0
+offset_right = 220.0
+offset_bottom = -312.0
+theme_override_font_sizes/font_size = 22
+text = "Done"
 
 [node name="MenuBtn" type="Button" parent="."]
 unique_name_in_owner = true

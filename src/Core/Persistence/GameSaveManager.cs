@@ -24,7 +24,10 @@ public static class GameSaveManager
             CurrentWeather = state.Weather.CurrentWeather,
             NextWeather = state.Weather.NextWeather,
             TurnAtLastWeatherChange = state.Weather.TurnAtLastChange,
-            ConsecutiveRainCount = state.Weather.ConsecutiveRainCount
+            ConsecutiveRainCount = state.Weather.ConsecutiveRainCount,
+
+            LastPlacedPosition = state.LastPlacedPosition is { } last ? new[] { last.X, last.Y } : null,
+            LastPlacerIndex = state.LastPlacerIndex
         };
 
         // Board tiles
@@ -47,7 +50,13 @@ public static class GameSaveManager
             {
                 Name = player.Name,
                 Index = player.Index,
-                Score = player.Score
+                Score = player.Score,
+                PointsGiven = player.PointsGiven,
+                PointsReceived = player.PointsReceived,
+                EventPoints = player.EventPoints,
+                BestTurnPoints = player.BestTurnPoints,
+                BestTurnTile = player.BestTurnTile,
+                TilesPlaced = player.TilesPlaced
             };
             foreach (var tile in player.Hand)
             {
@@ -102,7 +111,13 @@ public static class GameSaveManager
         {
             var player = new Player(playerData.Name, playerData.Index)
             {
-                Score = playerData.Score
+                Score = playerData.Score,
+                PointsGiven = playerData.PointsGiven,
+                PointsReceived = playerData.PointsReceived,
+                EventPoints = playerData.EventPoints,
+                BestTurnPoints = playerData.BestTurnPoints,
+                BestTurnTile = playerData.BestTurnTile,
+                TilesPlaced = playerData.TilesPlaced
             };
             foreach (var tileData in playerData.Hand)
             {
@@ -156,6 +171,10 @@ public static class GameSaveManager
             // v2 save: initialize weather fresh
             state.Weather.Initialize(new Random());
         }
+
+        if (data.LastPlacedPosition is { Length: 2 } lastPos)
+            state.LastPlacedPosition = new GridPosition(lastPos[0], lastPos[1]);
+        state.LastPlacerIndex = data.LastPlacerIndex;
 
         state.SetRandom(new Random());
         return state;

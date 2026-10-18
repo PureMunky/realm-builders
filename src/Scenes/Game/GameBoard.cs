@@ -20,6 +20,7 @@ public partial class GameBoard : Control
     private ScoreBoard _scoreBoard = null!;
     private Label _tileHint = null!;
     private Label _weatherLabel = null!;
+    private Label _turnInfoLabel = null!;
     private PackedScene _tileDisplayScene = null!;
     private Button _confirmBtn = null!;
 
@@ -49,6 +50,15 @@ public partial class GameBoard : Control
     private int _tutorialStep;
     private bool _showingTutorial;
 
+    // Placement preview: tap a spot once to preview, tap it again to place
+    private readonly System.Collections.Generic.Dictionary<GridPosition, PlacementPreview> _previews = new();
+    private GridPosition? _previewPos;
+
+    // After a tile is placed, input is locked until the player ends their turn
+    private bool _turnLocked;
+
+    private const string PickTileHint = "Pick a tile from your hand to see what each spot is worth";
+
     public override void _Ready()
     {
         _camera = GetNode<Camera2D>("%Camera2D");
@@ -59,6 +69,7 @@ public partial class GameBoard : Control
         _scoreBoard = GetNode<ScoreBoard>("%ScoreBoard");
         _tileHint = GetNode<Label>("%TileHint");
         _weatherLabel = GetNode<Label>("%WeatherLabel");
+        _turnInfoLabel = GetNode<Label>("%TurnInfoLabel");
         _tileDisplayScene = GD.Load<PackedScene>("res://src/Scenes/Game/TileDisplay.tscn");
 
         // Event overlay
@@ -80,7 +91,9 @@ public partial class GameBoard : Control
         _tutorialLabel = GetNode<Label>("%TutorialLabel");
 
         _scoreBoard.Setup(game.Players);
+        _scoreBoard.SetCurrentPlayer(game.CurrentPlayerIndex);
         _handPanel.ShowHand(game.CurrentPlayer);
+        _tileHint.Text = PickTileHint;
         RenderBoard();
         ShowValidPlacements();
         CenterCamera();
@@ -116,18 +129,20 @@ public partial class GameBoard : Control
         var current = GameEventInfo.GetWeatherName(game.Weather.CurrentWeather);
         var next = GameEventInfo.GetWeatherName(game.Weather.NextWeather);
         var effect = GameEventInfo.GetWeatherEffect(game.Weather.CurrentWeather);
+        int turnsLeft = game.Weather.TurnsUntilChange(game.TurnNumber);
+        string when = turnsLeft == 1 ? "after this turn" : $"in {turnsLeft} turns";
 
-        string icon = game.Weather.CurrentWeather switch
-        {
-            WeatherType.ClearSkies => "Sun",
-            WeatherType.Rain => "Rain",
-            WeatherType.Fog => "Fog",
-            WeatherType.Storm => "Storm",
-            WeatherType.EnchantedWind => "Wind",
-            _ => ""
-        };
+        _weatherLabel.Text = $"{current}: {effect}\nNext: {next} {when}";
 
-        _weatherLabel.Text = $"{icon}: {current}  |  Next: {next}\n{effect}";
+        if (game.IsGameOver)
+            _turnInfoLabel.Text = "Last tile placed!";
+        else if (game.IsFinalRound)
+            _turnInfoLabel.Text = $"Final round!\n{game.TilesRemaining} tiles left";
+        else
+            _turnInfoLabel.Text = $"Turn {game.TurnNumber}\n{game.TilesRemaining} tiles left";
+        _turnInfoLabel.AddThemeColorOverride("font_color", game.IsFinalRound || game.IsGameOver
+            ? new Color(1f, 0.84f, 0.31f)
+            : new Color(0.85f, 0.85f, 0.75f, 0.9f));
     }
 
     // --- Event Display ---
@@ -190,12 +205,33 @@ public partial class GameBoard : Control
 
     private void ShowConfirmButton()
     {
+        var game = GameManager.Instance.CurrentGame;
+        if (game == null) return;
+
+        if (game.IsGameOver)
+            _confirmBtn.Text = "See Final Scores";
+        else if (game.Players.Count > 1)
+            _confirmBtn.Text = $"Done - Pass to {game.CurrentPlayer.Name}";
+        else
+            _confirmBtn.Text = "Next Turn";
         _confirmBtn.Visible = true;
     }
 
     private void OnConfirmTurn()
     {
         _confirmBtn.Visible = false;
+        var game = GameManager.Instance.CurrentGame;
+
+        // Solo games stay on this scene, so reset it for the next turn
+        if (game != null && game.Players.Count == 1 && !game.IsGameOver)
+        {
+            _turnLocked = false;
+            _handPanel.ShowHand(game.CurrentPlayer);
+            _tileHint.Text = PickTileHint;
+            ShowValidPlacements();
+            return;
+        }
+
         GameManager.Instance.EndTurn();
     }
 
@@ -353,36 +389,170 @@ public partial class GameBoard : Control
             display.Position = screenPos - new Vector2(HexWidth / 2, HexHeight / 2);
             display.Setup(tile.Type, tile.OwnerIndex, tile.OriginalType);
         }
+
+        AddLastPlacedMarker(game);
     }
+
+    /// <summary>Pulsing outline around the most recent tile so the next player can see what changed.</summary>
+    private void AddLastPlacedMarker(GameState game)
+    {
+        if (game.LastPlacedPosition is not { } lastPos || game.Board.GetTile(lastPos) == null)
+            return;
+
+        var marker = new Line2D();
+        var points = HexPolygon(CellSize * 0.95f);
+        marker.Points = points.Append(points[0]).ToArray();
+        marker.Width = 6f;
+        marker.DefaultColor = PlayerColor(game.LastPlacerIndex);
+        marker.JointMode = Line2D.LineJointMode.Round;
+        marker.Position = GridToScreen(lastPos);
+        marker.ZIndex = 5;
+        _tileContainer.AddChild(marker);
+
+        var tween = marker.CreateTween().SetLoops();
+        tween.TweenProperty(marker, "modulate:a", 0.35f, 0.6f).SetTrans(Tween.TransitionType.Sine);
+        tween.TweenProperty(marker, "modulate:a", 1.0f, 0.6f).SetTrans(Tween.TransitionType.Sine);
+    }
+
+    private static Color PlayerColor(int playerIndex) =>
+        playerIndex >= 0 && playerIndex < TileColors.PlayerColors.Length
+            ? TileColors.PlayerColors[playerIndex]
+            : Colors.White;
 
     private void ShowValidPlacements()
     {
         foreach (var child in _placementContainer.GetChildren())
             child.QueueFree();
+        _previews.Clear();
 
         var game = GameManager.Instance.CurrentGame;
-        if (game == null) return;
+        if (game == null || _turnLocked) return;
 
         var hexPoints = HexPolygon(CellSize * 0.92f); // slightly smaller for gap
+        var selected = _handPanel.SelectedTile;
+        var placements = game.Board.GetValidPlacements().ToList();
 
-        foreach (var pos in game.Board.GetValidPlacements())
+        // Without a selected tile, just outline where tiles can go
+        if (selected == null)
         {
+            foreach (var pos in placements)
+            {
+                var outline = new Polygon2D();
+                outline.Polygon = hexPoints;
+                outline.Color = TileColors.ValidPlacement with { A = 0.18f };
+                outline.Position = GridToScreen(pos);
+                _placementContainer.AddChild(outline);
+            }
+            return;
+        }
+
+        foreach (var pos in placements)
+            _previews[pos] = game.PreviewPlacement(selected.Type, pos);
+
+        int placer = game.CurrentPlayerIndex;
+        int best = _previews.Values.Max(p => p.OwnPoints(placer));
+
+        foreach (var (pos, preview) in _previews)
+        {
+            int own = preview.OwnPoints(placer);
+            bool isBest = own == best && best > 0;
+            bool isPreviewed = _previewPos == pos;
+
             var indicator = new Polygon2D();
             indicator.Polygon = hexPoints;
-            indicator.Color = TileColors.ValidPlacement;
+            indicator.Color = isBest ? TileColors.BestPlacement : TileColors.ValidPlacement;
+            if (own == 0 && !isBest) indicator.Color = indicator.Color with { A = 0.3f };
             indicator.Position = GridToScreen(pos);
             _placementContainer.AddChild(indicator);
+
+            if (isPreviewed) continue; // ghost tile + hint explain this spot
+
+            var lines = $"+{own}";
+            if (preview.TeamworkPoints > 0) lines += $"\n+{preview.TeamworkPoints} team";
+            if (preview.TriggeredEvents.Count > 0) lines += "\nEVENT!";
+
+            var label = new Label();
+            label.Text = lines;
+            label.HorizontalAlignment = HorizontalAlignment.Center;
+            label.VerticalAlignment = VerticalAlignment.Center;
+            label.Size = new Vector2(HexWidth, HexHeight * 0.7f);
+            label.Position = GridToScreen(pos) - label.Size / 2;
+            label.AddThemeFontSizeOverride("font_size", own >= 10 ? 26 : 30);
+            label.AddThemeColorOverride("font_color", Colors.White);
+            label.AddThemeColorOverride("font_outline_color", new Color(0, 0, 0, 0.85f));
+            label.AddThemeConstantOverride("outline_size", 8);
+            label.MouseFilter = Control.MouseFilterEnum.Ignore;
+            _placementContainer.AddChild(label);
         }
+
+        if (_previewPos is { } ghostPos && _previews.ContainsKey(ghostPos))
+            AddGhostTile(selected, ghostPos);
+    }
+
+    private void AddGhostTile(Core.Models.Tile tile, GridPosition pos)
+    {
+        var ghost = _tileDisplayScene.Instantiate<TileDisplay>();
+        ghost.Size = new Vector2(HexWidth, HexHeight);
+        ghost.MouseFilter = Control.MouseFilterEnum.Ignore;
+        _placementContainer.AddChild(ghost);
+        ghost.Position = GridToScreen(pos) - new Vector2(HexWidth / 2, HexHeight / 2);
+        ghost.PivotOffset = new Vector2(HexWidth / 2, HexHeight / 2);
+        ghost.Setup(tile.Type, tile.OwnerIndex);
+        ghost.Modulate = new Color(1, 1, 1, 0.8f);
+
+        var tween = ghost.CreateTween().SetLoops();
+        tween.TweenProperty(ghost, "scale", new Vector2(1.06f, 1.06f), 0.45f).SetTrans(Tween.TransitionType.Sine);
+        tween.TweenProperty(ghost, "scale", Vector2.One, 0.45f).SetTrans(Tween.TransitionType.Sine);
+    }
+
+    /// <summary>Explains what placing the selected tile at the previewed spot would do.</summary>
+    private string DescribePreview(GameState game, Core.Models.Tile tile, PlacementPreview preview)
+    {
+        int own = preview.OwnPoints(game.CurrentPlayerIndex);
+        var parts = new System.Collections.Generic.List<string>();
+        foreach (var item in preview.ScoreBreakdown)
+        {
+            if (item.Points == 0 && !item.IsWeatherEffect) continue;
+            string sign = item.Points >= 0 ? "+" : "";
+            parts.Add($"{item.Description} {sign}{item.Points}");
+        }
+
+        var text = $"{TileColors.GetTileName(tile.Type)} here: +{own} for you";
+        if (parts.Count > 0)
+            text += $"  ({string.Join(", ", parts)})";
+
+        foreach (var (playerIndex, bonus) in preview.CollaborationBonuses)
+            text += $"\nTeamwork: {game.Players[playerIndex].Name} also gets +{bonus}";
+        foreach (var evt in preview.TriggeredEvents)
+            text += $"\nTriggers {GameEventInfo.GetName(evt.Type)}!";
+
+        return text + "\nTap again to place it";
+    }
+
+    /// <summary>Explains an already-placed tile when tapped with nothing selected.</summary>
+    private static string DescribePlacedTile(GameState game, Core.Models.Tile tile)
+    {
+        if (tile.IsRuins)
+        {
+            var was = tile.OriginalType.HasValue ? $"Was a {TileColors.GetTileName(tile.OriginalType.Value)}. " : "";
+            return $"Ruins: {was}Ruins score nothing and count as no terrain.";
+        }
+
+        string owner = tile.OwnerIndex >= 0 && tile.OwnerIndex < game.Players.Count
+            ? game.Players[tile.OwnerIndex].Name
+            : "nobody";
+        int worth = Core.Rules.ScoringEngine.ScoreTile(game.Board, tile.Position, game.Weather.CurrentWeather, game.EventState);
+        return $"{TileColors.GetTileName(tile.Type)} built by {owner} - worth {worth} if placed now\n{TileColors.GetScoringHint(tile.Type)}";
     }
 
     // --- Tile Placement Input ---
 
     private void HandleBoardInput(InputEvent @event)
     {
-        if (@event is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+        // Act on release so dragging to pan the board never places a tile by accident
+        if (@event is not InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Left })
             return;
-
-        if (_handPanel.SelectedTile == null) return;
+        if (_hasDragged || _turnLocked || _showingEvent || _touches.Count > 1) return;
 
         // Convert click position to grid coordinates
         var game = GameManager.Instance.CurrentGame;
@@ -396,13 +566,44 @@ public partial class GameBoard : Control
         var worldPos = _camera.Position + (localPos - boardViewport.Size / 2) / _camera.Zoom;
         var gridPos = ScreenToGrid(worldPos);
 
-        if (!game.Board.CanPlace(gridPos)) return;
-
-        // Place the tile
         var tile = _handPanel.SelectedTile;
-        // Store placement info for turn transition display
-        GameManager.Instance.LastPlacedTileType = tile.Type;
-        GameManager.Instance.LastPlacerName = game.CurrentPlayer.Name;
+        if (tile == null)
+        {
+            // Nothing selected: tapping a placed tile explains it
+            var placed = game.Board.GetTile(gridPos);
+            _tileHint.Text = placed != null ? DescribePlacedTile(game, placed) : PickTileHint;
+            return;
+        }
+
+        if (!_previews.TryGetValue(gridPos, out var preview))
+        {
+            if (_previewPos != null)
+            {
+                _previewPos = null;
+                _tileHint.Text = TileColors.GetScoringHint(tile.Type);
+                ShowValidPlacements();
+            }
+            return;
+        }
+
+        // First tap previews the spot; second tap on the same spot places the tile
+        if (_previewPos != gridPos)
+        {
+            _previewPos = gridPos;
+            _tileHint.Text = DescribePreview(game, tile, preview);
+            try { Input.VibrateHandheld(10); } catch { /* no permission */ }
+            PlayPlaceSound(this);
+            ShowValidPlacements();
+            return;
+        }
+
+        PlaceSelectedTile(game, tile, gridPos);
+    }
+
+    private void PlaceSelectedTile(GameState game, Core.Models.Tile tile, GridPosition gridPos)
+    {
+        _previewPos = null;
+        _turnLocked = true;
         var result = GameManager.Instance.PlaceTile(tile, gridPos);
         GameManager.Instance.LastPlacementResult = result;
 
@@ -412,7 +613,8 @@ public partial class GameBoard : Control
         // Update UI immediately (before animation)
         _scoreBoard.UpdateScores(game.Players);
         _handPanel.ClearSelection();
-        _tileHint.Text = "";
+        _handPanel.SetLocked(true);
+        _tileHint.Text = DescribeResult(game, result);
         RenderBoard();
         ShowValidPlacements();
         UpdateWeatherDisplay(game);
@@ -421,15 +623,27 @@ public partial class GameBoard : Control
         AnimatePlacedTile(gridPos, result, game);
     }
 
+    private static string DescribeResult(GameState game, PlacementResult result)
+    {
+        var placer = game.Players[result.PlacerIndex];
+        var text = $"{placer.Name} scored +{result.Points} with a {TileColors.GetTileName(result.PlacedType)}";
+        foreach (var (playerIndex, bonus) in result.CollaborationBonuses)
+            text += $"\nTeamwork! {game.Players[playerIndex].Name} gets +{bonus}";
+        if (result.WeatherChanged)
+            text += $"\nThe weather is changing to {GameEventInfo.GetWeatherName(result.CurrentWeather)}!";
+        return text;
+    }
+
     private void OnHandTileSelected(int _handIndex)
     {
+        _previewPos = null;
         ShowValidPlacements();
 
         var tile = _handPanel.SelectedTile;
         if (tile != null)
-            _tileHint.Text = TileColors.GetScoringHint(tile.Type);
+            _tileHint.Text = $"{TileColors.GetScoringHint(tile.Type)}\nNumbers show your points for each spot. Gold = best spot.";
         else
-            _tileHint.Text = "";
+            _tileHint.Text = PickTileHint;
     }
 
     private void OnMenuPressed()
@@ -441,10 +655,11 @@ public partial class GameBoard : Control
 
     private static readonly string[] TutorialSteps = new[]
     {
-        "Welcome to Realm Builders!\n\nPlace tiles to build your realm and earn points.",
-        "1. Tap a tile in your hand at the bottom to select it.\n\nThe scoring hint will appear above your hand.",
-        "2. Tap a green hex on the board to place your tile.\n\nTiles must be placed next to existing tiles.",
-        "3. Points depend on the tile type and its neighbors.\n\nWatch the weather — it changes every 4 turns and affects scoring!",
+        "Welcome to Realm Builders!\n\nEveryone builds one shared realm, one tile per turn. Most points wins!",
+        "1. Tap a tile in your hand at the bottom.\n\nEvery open spot shows how many points it's worth to you. The gold spot is your best move.",
+        "2. Tap a spot to preview it, then tap it again to place.\n\nDrag to look around, pinch to zoom.",
+        "3. Teamwork! When your tile scores using a friend's tiles, they get half your points too (\"+2 team\").\n\nHelping each other helps everyone climb.",
+        "4. Weather changes every few turns and bends the rules - check the top-left corner.\n\nTap any placed tile to see what it does.",
     };
 
     private void ShowTutorial()
@@ -555,11 +770,7 @@ public partial class GameBoard : Control
                 .SetEase(Tween.EaseType.InOut);
         }
 
-        // Calculate colors now while game state is valid
-        int placerIndex = game.Players[(game.CurrentPlayerIndex + game.Players.Count - 1) % game.Players.Count].Index;
-        var placerColor = placerIndex < TileColors.PlayerColors.Length
-            ? TileColors.PlayerColors[placerIndex]
-            : Colors.White;
+        var placerColor = PlayerColor(result.PlacerIndex);
 
         // Store result for after events
         _pendingResult = result;
@@ -572,20 +783,23 @@ public partial class GameBoard : Control
 
             if (result.Points > 0)
             {
-                var popup = ScorePopup.Create(result.Points, placerColor);
-                popup.Position = GridToScreen(gridPos) + new Vector2(0, -CellSize);
+                var popup = ScorePopup.Create($"+{result.Points}", placerColor, 40);
+                popup.Position = GridToScreen(gridPos) + new Vector2(-HexWidth / 2, -CellSize * 1.4f);
+                popup.Size = new Vector2(HexWidth, 0);
                 _popupLayer.AddChild(popup);
                 PlayScoreSound();
             }
 
+            // Stack teamwork popups so each partner sees their own share
+            int row = 0;
             foreach (var (playerIndex, bonus) in result.CollaborationBonuses)
             {
-                var color = playerIndex < TileColors.PlayerColors.Length
-                    ? TileColors.PlayerColors[playerIndex]
-                    : Colors.White;
-                var popup = ScorePopup.Create(bonus, color);
-                popup.Position = GridToScreen(gridPos) + new Vector2(30, -CellSize);
+                var popup = ScorePopup.Create($"+{bonus} {game.Players[playerIndex].Name}",
+                    PlayerColor(playerIndex), 26);
+                popup.Position = GridToScreen(gridPos) + new Vector2(-HexWidth, -CellSize * 0.6f + row * 34);
+                popup.Size = new Vector2(HexWidth * 2, 0);
                 _popupLayer.AddChild(popup);
+                row++;
             }
         };
 
